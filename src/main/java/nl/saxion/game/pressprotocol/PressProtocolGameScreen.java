@@ -28,20 +28,36 @@ public class PressProtocolGameScreen extends ScalableGameScreen {
         public static final int CENTER_X = (int)(SCREEN_WORLD_WIDTH / 2);
         public static final int CENTER_Y = (int)(SCREEN_WORLD_HEIGHT / 2);
 
-        public static final int CIRCLE_MARGIN = 100; //hoeveel ruimte tussen de knoppen, in pixels
+        public static final int CIRCLE_MARGIN = 200; //hoeveel ruimte tussen de knoppen, in pixels
         
-        public static final int CIRCLE_RADIUS = 150; //radius, in pixels
+        public static final int CIRCLE_RADIUS = 100; //radius, in pixels
+
         //vastgezette berrekeningen voor de locaties van de 4 circels (knoppen)
+
+        //circel lokatie voor cirkels in hoeken
+        // public static final int CIRCLE1_X = CENTER_X - (int)(CIRCLE_RADIUS + CIRCLE_MARGIN);
+        // public static final int CIRCLE1_Y = CENTER_Y - (int)(CIRCLE_RADIUS + CIRCLE_MARGIN);
+
+        // public static final int CIRCLE2_X = CENTER_X + (int)(CIRCLE_RADIUS + CIRCLE_MARGIN);
+        // public static final int CIRCLE2_Y = CENTER_Y - (int)(CIRCLE_RADIUS + CIRCLE_MARGIN);
+
+        // public static final int CIRCLE3_X = CENTER_X - (int)(CIRCLE_RADIUS + CIRCLE_MARGIN);
+        // public static final int CIRCLE3_Y = CENTER_Y + (int)(CIRCLE_RADIUS + CIRCLE_MARGIN);
+
+        // public static final int CIRCLE4_X = CENTER_X + (int)(CIRCLE_RADIUS + CIRCLE_MARGIN);
+        // public static final int CIRCLE4_Y = CENTER_Y + (int)(CIRCLE_RADIUS + CIRCLE_MARGIN);
+
+        //cirkel locatie voor in ruit vorm
         public static final int CIRCLE1_X = CENTER_X - (int)(CIRCLE_RADIUS + CIRCLE_MARGIN);
-        public static final int CIRCLE1_Y = CENTER_Y - (int)(CIRCLE_RADIUS + CIRCLE_MARGIN);
+        public static final int CIRCLE1_Y = CENTER_Y;
 
         public static final int CIRCLE2_X = CENTER_X + (int)(CIRCLE_RADIUS + CIRCLE_MARGIN);
-        public static final int CIRCLE2_Y = CENTER_Y - (int)(CIRCLE_RADIUS + CIRCLE_MARGIN);
+        public static final int CIRCLE2_Y = CENTER_Y;
 
-        public static final int CIRCLE3_X = CENTER_X - (int)(CIRCLE_RADIUS + CIRCLE_MARGIN);
-        public static final int CIRCLE3_Y = CENTER_Y + (int)(CIRCLE_RADIUS + CIRCLE_MARGIN);
+        public static final int CIRCLE3_X = CENTER_X;
+        public static final int CIRCLE3_Y = CENTER_Y - (int)(CIRCLE_RADIUS + CIRCLE_MARGIN);
 
-        public static final int CIRCLE4_X = CENTER_X + (int)(CIRCLE_RADIUS + CIRCLE_MARGIN);
+        public static final int CIRCLE4_X = CENTER_X;
         public static final int CIRCLE4_Y = CENTER_Y + (int)(CIRCLE_RADIUS + CIRCLE_MARGIN);
 
         //muis op wereld want de game APP sucks.
@@ -50,7 +66,11 @@ public class PressProtocolGameScreen extends ScalableGameScreen {
 
         public static int level = 0;
 
-        //levels object (reynout)
+        //instructie kleur
+        public Color instructionColor = Color.WHITE;
+
+
+        //levels object (reynout, thomas past aan)
         String[] levels = {
             // Dit is de lijst van taken die de speler kan krijgen. (elk level)
             "Press the blue button", //1
@@ -98,6 +118,12 @@ public class PressProtocolGameScreen extends ScalableGameScreen {
             "Press the button that isn't blue, green or yellow" //43
         };
 
+        //button status, dit moet handiger gedaan worden met classes maar OGP niet gehad dus houd ik et simpel
+        int redGotPressedAmoundOfTimes = 0;
+        int greenGotPressedAmoundOfTimes = 0;
+        int blueGotPressedAmoundOfTimes = 0;
+        int yellowGotPressedAmoundOfTimes = 0;
+
         //overige variablen
         public double remainingTime = 5;
         // public static final int CIRCLE2_X = CENTER_X + (int)(R * 0.5);
@@ -130,6 +156,9 @@ public class PressProtocolGameScreen extends ScalableGameScreen {
         mouseX = GameApp.getMousePositionInWindowX();
         mouseY = (int)SCREEN_WORLD_HEIGHT - GameApp.getMousePositionInWindowY();
 
+        boolean leftButtonPressed = GameApp.isButtonJustPressed(Input.Buttons.LEFT);
+        boolean rightButtonPressed = GameApp.isButtonJustPressed(Input.Buttons.RIGHT);
+
         boolean leftButtonDown = GameApp.isButtonPressed(Input.Buttons.LEFT);
         boolean rightButtonDown = GameApp.isButtonPressed(Input.Buttons.RIGHT);
 
@@ -139,9 +168,10 @@ public class PressProtocolGameScreen extends ScalableGameScreen {
         if (remainingTime <= 0) {
             System.out.println("Time's up!");
 
-            //game over scherm
-            gameOver();
-            remainingTime = 5d;
+            //wanneer timer over is check of goed aantal knoppen ingeklikt
+            checkInput();
+            remainingTime = 5; 
+            level++;
         };
 
         //simpele functie met punt(x1,y1,x2,y2) afstand, en dan afstand tot elke cirkel — waarbij circel dus de placeholder/klick radius is voor de speler
@@ -153,36 +183,38 @@ public class PressProtocolGameScreen extends ScalableGameScreen {
 
     
         
-        GameApp.drawCircle(CIRCLE1_X, CIRCLE1_Y, CIRCLE_RADIUS, "yellow-200");
-        GameApp.drawCircle(CIRCLE2_X, CIRCLE2_Y, CIRCLE_RADIUS, "yellow-200");
-        GameApp.drawCircle(CIRCLE3_X, CIRCLE3_Y, CIRCLE_RADIUS, "yellow-200");
-        GameApp.drawCircle(CIRCLE4_X, CIRCLE4_Y, CIRCLE_RADIUS, "yellow-200");
+        GameApp.drawCircle(CIRCLE1_X, CIRCLE1_Y, CIRCLE_RADIUS, "red-600");
+        GameApp.drawCircle(CIRCLE2_X, CIRCLE2_Y, CIRCLE_RADIUS, "green-600");
+        GameApp.drawCircle(CIRCLE3_X, CIRCLE3_Y, CIRCLE_RADIUS, "blue-600");
+        GameApp.drawCircle(CIRCLE4_X, CIRCLE4_Y, CIRCLE_RADIUS, "yellow-600");
 
-
-        if (afstandCirkel1 < CIRCLE_RADIUS &&  leftButtonDown) {
+        //wanneer de linker muisknop naar beneden en muis op de knop staan — afstand <= radius dan knop druk, pressed runt alleen 1 keer
+        if (afstandCirkel1 <= CIRCLE_RADIUS &&  leftButtonDown) {
+            //verander de circel placeholder naar de knop sprites
             GameApp.drawCircle(CIRCLE1_X, CIRCLE1_Y, CIRCLE_RADIUS, "gray-200");
-            pressButton();
-        }
-        if (afstandCirkel2 < CIRCLE_RADIUS && leftButtonDown) {
+            if(leftButtonPressed) pressButton("red");
+        };
+        if (afstandCirkel2 <= CIRCLE_RADIUS && leftButtonDown) {
             GameApp.drawCircle(CIRCLE2_X, CIRCLE2_Y, CIRCLE_RADIUS, "gray-200");
-            pressButton();
-        }
-        if (afstandCirkel3 < CIRCLE_RADIUS && leftButtonDown) {
+            if(leftButtonPressed) pressButton("blue");
+        };
+        if (afstandCirkel3 <= CIRCLE_RADIUS && leftButtonDown) {
             GameApp.drawCircle(CIRCLE3_X, CIRCLE3_Y, CIRCLE_RADIUS, "gray-200");
-            pressButton();
-        }
-        if (afstandCirkel4 < CIRCLE_RADIUS && leftButtonDown) {
+            if(leftButtonPressed) pressButton("green");
+        };
+        if (afstandCirkel4 <= CIRCLE_RADIUS && leftButtonDown) {
             GameApp.drawCircle(CIRCLE4_X, CIRCLE4_Y, CIRCLE_RADIUS, "gray-200");
-            pressButton();
-        }
+            if(leftButtonPressed) pressButton("yellow");
+        };
         
-        
+        displayTimeLeft();
 
         
-        String timeLeft = "Hallo - time left: "+ (int) Math.ceil(remainingTime);
-        GameApp.drawText("roboto64",  timeLeft, (int)getTextCentre_X_FromtText("roboto64", timeLeft, (double)CENTER_X), (int)getTextCentre_Y_FromtText("roboto64", timeLeft, (double)CENTER_Y), "white");
+        
+        showInstrution(level, CENTER_X, CENTER_Y - 100);
 
-        showInstrution(level);
+
+
         GameApp.endSpriteRendering();
         GameApp.endShapeRendering();
     }
@@ -195,16 +227,11 @@ public class PressProtocolGameScreen extends ScalableGameScreen {
         GameApp.disposeFont("roboto12");
     }
 
-    public class Level {
-        String instruction = "";
-        int remainingTime = 0;
-        
-    }
 
     //functie voor afstand tussen 2 punten — combinatie van punt1(x1,y1) en punt2(x2,y2).
     public double hypotenuse (double  x1, double y1, double x2 , double y2) {
         return Math.sqrt(Math.pow((x1-x2), 2) + Math.pow((y1-y2), 2));
-    }
+    };
 
     //omdat text links onder begint met tekenen gebruiken we helper functie die de text centrum voor x en y returns..
     public double getTextCentre_X_FromtText(String font, String text, double x) {
@@ -216,28 +243,56 @@ public class PressProtocolGameScreen extends ScalableGameScreen {
 
 
     //code van , fred jumpscare.
-    private void gameOver() {
+    private void checkInput() {
 
+        //if input wrong gameOver()
     }
 
-    //code game over
-    public void pressButton() {
-        
+    //code teld aantal keer knop ingedrukt is (voor simpelere if statements);
+    public void pressButton(String button) {
+        if (button.equals("red")) {
+            redGotPressedAmoundOfTimes++;
+            System.out.println("yo");
+        }; if (button.equals("green")) {
+            greenGotPressedAmoundOfTimes++;
+        }; if (button.equals("blue")) {
+            blueGotPressedAmoundOfTimes++;
+        }; if (button.equals("yellow")) {
+            yellowGotPressedAmoundOfTimes++;
+        };
     }
 
 
     //laat de instructie zien (reynout).
-    public void showInstrution(int level){
+    public void showInstrution(int level, int x, int y){
        // instructie op scherm laten zien
         GameApp.drawTextCentered(
             "roboto64",
             levels[level],
-            getWorldWidth() / 2f,
-            getWorldHeight() / 3f - 50,
-            Color.WHITE
+            x,
+            y,
+            instructionColor
         );
-        
-        
+    }
+
+    //laat zien hoe veel tijd over is
+    public void displayTimeLeft() {
+        String timeLeft = "Hallo - time left: "+ (int) Math.ceil(remainingTime);
+        GameApp.drawText(
+            "roboto64",
+            timeLeft,
+            (int)getTextCentre_X_FromtText("roboto64", timeLeft, (double)CENTER_X),
+            (int)getTextCentre_Y_FromtText("roboto64", timeLeft, (double)CENTER_Y),
+            "white"
+        );
+        //voor uitbreiding hier kan iets men een tijd animatie?
+    }
+
+
+
+    //game over functie, logish
+    public void gameOver() {
+
     }
 
 }
