@@ -76,8 +76,12 @@ public class PressProtocolGameScreen extends ScalableGameScreen {
         public int blueTimesHasToBePressed = 0;
         public int yellowTimesHasToBePressed = 0;
 
-        public int totalTimesHasToBePressed(){return this.redTimesHasToBePressed + this.greenTimesHasToBePressed + this.blueTimesHasToBePressed + this.yellowTimesHasToBePressed;};
+        //tel totaal aantal positieve getallen op voor ttotaal
+        public int totalTimesHasToBePressed(){return zeroCheck(this.redTimesHasToBePressed) + zeroCheck(this.greenTimesHasToBePressed) + zeroCheck(this.blueTimesHasToBePressed) + zeroCheck(this.yellowTimesHasToBePressed);};
+
+        //de aantallen of specificaties om level te halen
         public boolean useTotal = false;
+        public boolean ignoreTotal = false;
 
         public static int redGotPressedAmoundOfTimes = 0;
         public static int greenGotPressedAmoundOfTimes = 0;
@@ -86,6 +90,7 @@ public class PressProtocolGameScreen extends ScalableGameScreen {
 
         public static int totalPresses() {return AmoundPressed.redGotPressedAmoundOfTimes + AmoundPressed.greenGotPressedAmoundOfTimes + AmoundPressed.blueGotPressedAmoundOfTimes + AmoundPressed.yellowGotPressedAmoundOfTimes;};
 
+        //constructor that gets the level amound — some of them use the total amound or ignore the total
         private AmoundPressed(int red, int green, int blue, int yellow) {
             this.redTimesHasToBePressed = red;
             this.greenTimesHasToBePressed = green;
@@ -99,8 +104,19 @@ public class PressProtocolGameScreen extends ScalableGameScreen {
             this.yellowTimesHasToBePressed = yellow;
             this.useTotal = useTotal;
         }
+        private AmoundPressed(int red, int green, int blue, int yellow, int ignoreTotal) {
+            this.redTimesHasToBePressed = red;
+            this.greenTimesHasToBePressed = green;
+            this.blueTimesHasToBePressed = blue;
+            this.yellowTimesHasToBePressed = yellow;
+            this.ignoreTotal = ignoreTotal > 0;
+        };
     }
 
+    // check returnZeroWhenLowerThenZeroElseReturnGivenNumber; helper function
+    public int zeroCheck(int number) {
+        return number < 0 ? 0: number;
+    }
 
     //instructie object (thomas)
     public static final class Instruction {
@@ -126,17 +142,20 @@ public class PressProtocolGameScreen extends ScalableGameScreen {
 
 
         //level nummer is regel nummer -120
-        new Instruction("Druk op geel.", Color.WHITE, new AmoundPressed(0,0,0,1, true)),
+        new Instruction("QUIKLY PRESS ANY BUTTON 30 TIMES!!",Color.WHITE, new AmoundPressed(7,0,0,0, true)),
+        new Instruction("Press the yellow or Green button 0o 017 times",Color.WHITE, new AmoundPressed(-1,15,-1,0, true)),
+        new Instruction("Klik 1 keer, niet op geel", Color.WHITE, new AmoundPressed(0, 0, 2, -1 )),
+        new Instruction("Druk 15 keer.", Color.WHITE, new AmoundPressed(7,8,0,0, true)),
         new Instruction("Druk op paars.", Color.WHITE, new AmoundPressed(1,1,0,0)),
-        new Instruction("Druk 4 keer", Color.WHITE, new AmoundPressed(0,0,0,0, true)),
+        new Instruction("Druk 4 keer", Color.WHITE, new AmoundPressed(0,0,0,-1, true)),
 
     };
 
-    
-
     //overige variablen
     //level time
-    public double remainingTime = 5;
+    public double remainingTime = 10;
+    public double levelLength = 10;
+    public double decresingAmount = 1;
 
     public boolean isPlaying = true;
 
@@ -153,7 +172,6 @@ public class PressProtocolGameScreen extends ScalableGameScreen {
         GameApp.addFont("roboto64","src/main/resources/fonts/Roboto_SemiBold.ttf", 64);
         GameApp.addFont("roboto12","src/main/resources/fonts/Roboto_SemiBold.ttf", 12);
         GameApp.addTexture("background", "textures/Background.jpg");
-        remainingTime = 5d;
     }
 
     @Override
@@ -175,20 +193,23 @@ public class PressProtocolGameScreen extends ScalableGameScreen {
         boolean rightButtonDown = GameApp.isButtonPressed(Input.Buttons.RIGHT);
 
         //reynouts code, tel af per delta (timer die afteld)
-        remainingTime -= delta;
+        if (isPlaying) {
+            remainingTime -= delta;
 
-        if (remainingTime <= 0 && isPlaying) {
-            System.out.println("Time's up!");
+            if (remainingTime <= 0) {
+                System.out.println("Time's up!");
 
-            //wanneer timer over is check of goed aantal knoppen ingeklikt
-            if(!checkUserInputAmound()) gameOver();
-            remainingTime = 5;
-            if (level < levels.length-1) {
-                System.out.println(level);
-                level++;
-                resetUserAmoundPressed();
-            } else {
-                win();
+                //wanneer timer over is check of goed aantal knoppen ingeklikt
+                if(!checkUserInputAmound()) gameOver();
+                levelLength -= decresingAmount;
+                remainingTime = levelLength;
+                if (level < levels.length-1) {
+                    System.out.println(level);
+                    level++;
+                    resetUserAmoundPressed();
+                } else {
+                    win();
+                };
             };
         };
 
@@ -261,11 +282,19 @@ public class PressProtocolGameScreen extends ScalableGameScreen {
     //code die checkt of je level hebt gehaald
     private boolean checkUserInputAmound() {
         //check eerst of we totaal keer ingedrukt gebruiken, als dat true is doen we met && meteen kijken of speler goed aantal heeft ingedrukt. geen totaal ingedrukt, dan check if aantal individuele knoppen goed is.
-        if (levels[level].UserAmoundOfButtonPressed.useTotal && levels[level].UserAmoundOfButtonPressed.totalTimesHasToBePressed() == AmoundPressed.totalPresses()) {
+        AmoundPressed required = levels[level].UserAmoundOfButtonPressed;
+
+        //check if the required is < 0 (so like -1) and return false if the putton is pressed (not checks are thse)
+        if (required.redTimesHasToBePressed < 0 && AmoundPressed.redGotPressedAmoundOfTimes > 0)return false;
+        if (required.blueTimesHasToBePressed < 0 && AmoundPressed.blueGotPressedAmoundOfTimes > 0)return false;
+        if (required.greenTimesHasToBePressed < 0 && AmoundPressed.greenGotPressedAmoundOfTimes > 0)return false;
+        if (required.yellowTimesHasToBePressed < 0 && AmoundPressed.yellowGotPressedAmoundOfTimes > 0)return false;
+        if (required.ignoreTotal) return true;
+        if (required.useTotal && required.totalTimesHasToBePressed() == AmoundPressed.totalPresses()) {
             return true;
-        } else if (AmoundPressed.redGotPressedAmoundOfTimes == levels[level].UserAmoundOfButtonPressed.redTimesHasToBePressed && AmoundPressed.greenGotPressedAmoundOfTimes == levels[level].UserAmoundOfButtonPressed.blueTimesHasToBePressed && AmoundPressed.blueGotPressedAmoundOfTimes == levels[level].UserAmoundOfButtonPressed.greenTimesHasToBePressed && AmoundPressed.yellowGotPressedAmoundOfTimes == levels[level].UserAmoundOfButtonPressed.yellowTimesHasToBePressed) {
+        } else if (AmoundPressed.redGotPressedAmoundOfTimes == required.redTimesHasToBePressed && AmoundPressed.greenGotPressedAmoundOfTimes == required.greenTimesHasToBePressed && AmoundPressed.blueGotPressedAmoundOfTimes == required.blueTimesHasToBePressed && AmoundPressed.yellowGotPressedAmoundOfTimes == required.yellowTimesHasToBePressed) {
             return true;
-        }
+        } 
         return false;
     };
 
@@ -304,7 +333,7 @@ public class PressProtocolGameScreen extends ScalableGameScreen {
 
     //laat zien hoe veel tijd over is
     public void displayTimeLeft() {
-        String timeLeft = "Hallo - time left: " + (int) Math.ceil(remainingTime);
+        String timeLeft = "Hallo - time left: " + remainingTime;// (int) Math.ceil(remainingTime);
         GameApp.drawText(
             "roboto64",
             timeLeft,
@@ -321,7 +350,7 @@ public class PressProtocolGameScreen extends ScalableGameScreen {
     public void gameOver() {
         //placeholder
         System.out.println("game over");
-        isPlaying = false;
+        // isPlaying = false;
     }
 
     //win scherm, in praktijk is het niet bedoelt om dit te halen
